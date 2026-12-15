@@ -18,6 +18,7 @@ struct SettingsView: View {
                     DownloadOptions(model: model)
                 }
                 MosaicOptions(model: model)
+                DisplayOptions(model: model)
                 UpdatesOptions(model: model)
             }
             .formStyle(.grouped)

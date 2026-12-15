@@ -65,6 +65,10 @@ public final class MosaicEngine {
     /// how busy the GPUs were.
     public var onFreeze: ((Freeze) -> Void)?
 
+    /// What the per-cycle log lines begin with, when there is more than one
+    /// engine to tell apart: the saver names the screen (SPEC § 10).
+    public var logLabel: String?
+
     /// The display's refresh, for telling a frame shown late from one shown
     /// on time. The host knows the screen; the engine does not.
     public var refreshInterval: TimeInterval = 1.0 / 60
@@ -415,7 +419,8 @@ public final class MosaicEngine {
                               load.count, finished - started, started - load.requested)
             }
         let seconds = pace.wallEnd - (pace.wallStart ?? pace.wallEnd)
-        let line = String(
+        let prefix = logLabel.map { "\($0): " } ?? ""
+        let line = prefix + String(
             format: "cycle %d: %d frames in %.2f s (%.1f fps), worst gap %.0f ms at u=%.3f, %d over 50 ms, %d over 100 ms, %d freezes · next mosaic %@ · next close-ups %@",
             index, pace.frames, seconds, seconds > 0 ? Double(pace.frames) / seconds : 0,
             pace.worst * 1000, pace.worstU, pace.over50, pace.over100, pace.freezes,
@@ -433,7 +438,7 @@ public final class MosaicEngine {
         let lateTotal = shownBins.reduce(0) { $0 + $1.late }
         let droppedTotal = shownBins.reduce(0) { $0 + $1.dropped }
         let longest = shownBins.map(\.longest).max() ?? 0
-        let shownLine = String(
+        let shownLine = prefix + String(
             format: "cycle %d on screen: %d frames shown, %d late, %d dropped, longest %.0f ms · late by tenth %@ · dropped by tenth %@",
             index, shownTotal, lateTotal, droppedTotal, longest * 1000,
             shownBins.map { "\($0.late)" }.joined(separator: " "),
@@ -443,7 +448,7 @@ public final class MosaicEngine {
         func column(_ values: [String]) -> String { values.joined(separator: " ") }
         let bins = pace.bins
         let detail = [
-            "cycle \(index) by tenth of u",
+            prefix + "cycle \(index) by tenth of u",
             "missed " + column(bins.map { "\($0.missed)" }),
             "gpu ms mean " + column(gpuBins.map { $0.frames > 0 ? String(format: "%.1f", $0.total / Double($0.frames) * 1000) : "-" }),
             "gpu ms max " + column(gpuBins.map { String(format: "%.1f", $0.max * 1000) }),

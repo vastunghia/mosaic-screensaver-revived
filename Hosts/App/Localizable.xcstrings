@@ -2400,6 +2400,35 @@
         }
       }
     },
+    "Displays" : {
+      "comment" : "Settings section: the screens that show the screen saver",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bildschirme"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pantallas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Écrans"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monitor"
+          }
+        }
+      }
+    },
     "Done" : {
       "comment" : "Button: ends the setup, or closes the album picker",
       "localizations" : {
@@ -2544,6 +2573,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Download dei primi piani nitidi da iCloud: %lld di %lld"
+          }
+        }
+      }
+    },
+    "Each display turned on shows a mosaic of its own." : {
+      "comment" : "Under the Displays section of Settings",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Jeder eingeschaltete Bildschirm zeigt ein eigenes Mosaik."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cada pantalla activada muestra su propio mosaico."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chaque écran activé affiche sa propre mosaïque."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni monitor acceso mostra un mosaico tutto suo."
           }
         }
       }
@@ -3355,6 +3413,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Limitato alle foto che hai scelto"
+          }
+        }
+      }
+    },
+    "Main display" : {
+      "comment" : "Under a screen's name in Settings: the one with the menu bar",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hauptbildschirm"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pantalla principal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Écran principal"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monitor principale"
           }
         }
       }

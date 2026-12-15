@@ -29,6 +29,9 @@ final class MosaicSaverView: ScreenSaverView {
     private var engine: MosaicEngine?
     private var closeUps: ShelvedPhotoSource?
     private var link: CADisplayLink?
+    /// Drives the engine off the main thread, for the saver proper; a
+    /// preview ticks on the main thread, as it always has.
+    private var ticker: Ticker?
     private var time: TimeInterval = 0
     private var lastTimestamp: CFTimeInterval?
     /// Bumped by every start and stop, so an engine that finishes building
@@ -102,9 +105,7 @@ final class MosaicSaverView: ScreenSaverView {
         }
 
         let screen = window?.screen
-        guard isPreview || screen == nil || screen == NSScreen.screens.first else {
-            // One mosaic, on the main display, for now (SPEC § 10).
-            Self.log.notice("not the main display: staying black")
+        guard isPreview || Self.shows(on: screen) else {
             return
         }
 
@@ -157,6 +158,24 @@ final class MosaicSaverView: ScreenSaverView {
 
     nonisolated private static let unstartedPreviewWait: TimeInterval = 1
 
+    /// Whether the mosaic shows on `screen`: one independent mosaic on each
+    /// screen chosen in the app, the main one alone unless told otherwise
+    /// (SPEC § 10). A view not placed on a screen yet shows it, as before.
+    private static func shows(on screen: NSScreen?) -> Bool {
+        guard let screen, let main = NSScreen.screens.first else { return true }
+        let displays = (SharedSettings.read() ?? .standard).displays
+        guard let uuid = screen.displayUUID, let mainUUID = main.displayUUID else {
+            log.notice("\(screen.localizedName, privacy: .public) has no UUID: \(screen == main ? "the main display, showing" : "staying black", privacy: .public)")
+            return screen == main
+        }
+        let shows = displays.shows(uuid, main: mainUUID, connected: NSScreen.screens.compactMap(\.displayUUID))
+        log.notice("""
+            \(screen.localizedName, privacy: .public) (\(uuid, privacy: .public)\(screen == main ? ", main" : "", privacy: .public)): \
+            \(shows ? "chosen, showing" : "not chosen, staying black", privacy: .public)
+            """)
+        return shows
+    }
+
     /// Long enough for the new view to be created after an old one was
     /// restarted (about 20 ms, measured), short beside the seconds the atlas
     /// takes.
@@ -174,8 +193,7 @@ final class MosaicSaverView: ScreenSaverView {
 
     private func build(run: Int, screen: NSScreen?) {
         let seed = UInt64.random(in: .min ... .max)
-        let display = (screen?.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)
-            .map { CGDirectDisplayID($0.uint32Value) }
+        let display = screen?.displayID
         let started = ProcessInfo.processInfo.systemUptime
         let preview = isPreview
         Self.log.notice("starting\(preview ? " the preview" : "", privacy: .public), seed \(String(seed, radix: 16), privacy: .public)")
@@ -232,10 +250,13 @@ final class MosaicSaverView: ScreenSaverView {
             DistributedNotificationCenter.default().removeObserver(willStopObserver)
         }
         willStopObserver = nil
-        let cycle = engine?.statistics.cycleIndex
+        let statistics = ticker?.withEngine { $0.statistics } ?? engine?.statistics
+        ticker?.stop()
+        ticker = nil
+        let cycle = statistics?.cycleIndex
         // A cycle planned without the index, on the fallback: its files went
         // missing under it, which the app's housekeeping must never cause.
-        if let error = engine?.statistics.lastError {
+        if let error = statistics?.lastError {
             Self.log.error("a cycle fell back to the stand-in mosaic: \(error, privacy: .public)")
         }
         if let closeUps {
@@ -324,6 +345,7 @@ final class MosaicSaverView: ScreenSaverView {
         self.engine = engine
         message?.removeFromSuperview()
         engine.attach(to: metalLayer, size: drawableSize())
+        engine.logLabel = isPreview ? "preview" : window?.screen?.localizedName
         if let fps = window?.screen?.maximumFramesPerSecond, fps > 0 {
             engine.refreshInterval = 1.0 / Double(fps)
         }
@@ -331,10 +353,19 @@ final class MosaicSaverView: ScreenSaverView {
             engine.deviceProvider = { _ in CGDirectDisplayCopyCurrentMetalDevice(display) }
         }
         // A display link tied to this view follows the refresh of the screen
-        // it is on, as in the app; animateOneFrame is a timer.
-        let link = displayLink(target: self, selector: #selector(tick(_:)))
-        link.add(to: .main, forMode: .common)
-        self.link = link
+        // it is on, as in the app; animateOneFrame is a timer. The saver
+        // proper ticks on a thread of its own (`Ticker`).
+        if isPreview {
+            let link = displayLink(target: self, selector: #selector(tick(_:)))
+            link.add(to: .main, forMode: .common)
+            self.link = link
+        } else {
+            let ticker = Ticker(engine: engine)
+            ticker.start(name: "\(instance)") { target, selector in
+                displayLink(target: target, selector: selector)
+            }
+            self.ticker = ticker
+        }
         beganAt = CACurrentMediaTime()
     }
 
@@ -445,12 +476,21 @@ final class MosaicSaverView: ScreenSaverView {
     override func viewDidChangeBackingProperties() {
         super.viewDidChangeBackingProperties()
         layer?.contentsScale = window?.backingScaleFactor ?? 2
-        engine?.resize(drawableSize())
+        resizeEngine()
     }
 
     override func setFrameSize(_ newSize: NSSize) {
         super.setFrameSize(newSize)
-        engine?.resize(drawableSize())
+        resizeEngine()
+    }
+
+    private func resizeEngine() {
+        let size = drawableSize()
+        if let ticker {
+            ticker.withEngine { $0.resize(size) }
+        } else {
+            engine?.resize(size)
+        }
     }
 
     // MARK: Options
@@ -660,5 +700,17 @@ private final class ProbeTally: @unchecked Sendable {
         defer { lock.unlock() }
         if frameShown { shown += 1 }
         return shown
+    }
+}
+
+extension NSScreen {
+    /// The screen's `CGDirectDisplayID`.
+    var displayID: CGDirectDisplayID? {
+        (deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber).map { CGDirectDisplayID($0.uint32Value) }
+    }
+
+    /// How the app names this screen too (SPEC § 10).
+    var displayUUID: String? {
+        displayID.flatMap(DisplayIdentity.uuid(of:))
     }
 }

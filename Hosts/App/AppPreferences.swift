@@ -6,7 +6,8 @@ import SharedStore
 ///
 /// They turn into `Options`, so the app runs the effect through exactly the
 /// code the harness does. The .saver has no preferences of its own: what it
-/// needs, `R` and `T`, the app hands it as `SharedSettings` (milestone 5).
+/// needs, `R`, `T` and the screens that show it, the app hands it as
+/// `SharedSettings` (milestone 5, SPEC § 10).
 struct AppPreferences: Equatable {
     enum Source: String, CaseIterable, Identifiable {
         case photos, folder
@@ -34,6 +35,8 @@ struct AppPreferences: Equatable {
     var leavesOutWeak = true
     var rows = 90
     var cycleDuration: Double = 25
+    /// The screens that show the mosaic, each its own (SPEC § 10).
+    var displays = DisplaySelection.standard
 
     /// From nothing to anything the index needs: never a surprise on the
     /// user's disk or bill (Sergio, 2026-10-12).
@@ -66,6 +69,8 @@ struct AppPreferences: Equatable {
         static let leavesOutWeak = "leavesOutWeak"
         static let rows = "rows"
         static let duration = "cycleDuration"
+        static let displaysMain = "displaysMain"
+        static let displaysOthers = "displaysOthers"
     }
 
     static func load(from defaults: UserDefaults = .standard) -> AppPreferences {
@@ -99,6 +104,12 @@ struct AppPreferences: Equatable {
             preferences.cycleDuration = min(max(defaults.double(forKey: Key.duration), durationRange.lowerBound),
                                             durationRange.upperBound)
         }
+        if defaults.object(forKey: Key.displaysMain) != nil {
+            preferences.displays = DisplaySelection(
+                main: defaults.bool(forKey: Key.displaysMain),
+                others: defaults.stringArray(forKey: Key.displaysOthers) ?? []
+            )
+        }
 
         // A UInt64 does not fit a property list number, so it is kept as text.
         if let text = defaults.string(forKey: Key.seed), let seed = UInt64(text) {
@@ -123,11 +134,13 @@ struct AppPreferences: Equatable {
         defaults.set(leavesOutWeak, forKey: Key.leavesOutWeak)
         defaults.set(rows, forKey: Key.rows)
         defaults.set(cycleDuration, forKey: Key.duration)
+        defaults.set(displays.main, forKey: Key.displaysMain)
+        defaults.set(displays.others, forKey: Key.displaysOthers)
     }
 
     /// What the .saver needs of them.
     var shared: SharedSettings {
-        SharedSettings(rows: rows, cycleDuration: cycleDuration)
+        SharedSettings(rows: rows, cycleDuration: cycleDuration, displays: displays)
     }
 
     /// `rows` for a slider, which moves in doubles.
