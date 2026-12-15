@@ -77,6 +77,9 @@ For a fuller description of these features, see [What's in it](#whats-in-it) and
 - **Sharp up close.** As the zoom reaches the next photograph, its tile is replaced by a
   1920-pixel copy, and the tiles around it by sharper ones too: the photograph that fills
   the screen is never an enlarged thumbnail.
+- **One mosaic for each display.** With more than one display, you choose in the settings
+  which ones show the mosaic. Each shows a mosaic of its own, at 60 frames per second,
+  even when the displays are on different graphics cards.
 - **Faces stay in the frame.** Portrait photographs are cropped to the shape of the screen
   around the faces in them, found on your Mac.
 
@@ -146,7 +149,7 @@ For a fuller description of these features, see [What's in it](#whats-in-it) and
 
 Mosaic has been tested on Intel and Apple silicon Macs, with macOS 15 and macOS 26, on
 administrator and standard accounts, and with libraries kept in iCloud. It shows its mosaic
-on the main display; other displays stay black.
+on the main display, and on any other display you turn on in its settings.
 
 ## Installing
 
